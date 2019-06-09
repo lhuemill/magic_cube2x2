@@ -1,0 +1,91 @@
+#! /usr/bin/env python3
+
+from __future__ import print_function
+
+import argparse
+import copy
+import collections
+import time
+import itertools
+import sys
+
+import magic_cube2x2
+
+Node = collections.namedtuple('Node', 'permutation, sequence')
+
+parser = argparse.ArgumentParser(description='Magic Cube 2x2 Permutations')
+parser.add_argument('--max_depth', default=None)
+args = parser.parse_args()
+
+print('max_depth:', args.max_depth)
+
+root = Node(magic_cube2x2.solved, '')
+permutations = {root.permutation: root.sequence}
+leaves = []
+leaves_next = [root]
+
+stats_heading_displayed = False
+start_time = prev_stat_time = time.time()
+print('start_time:', start_time)
+print('prev_stat_time:', prev_stat_time)
+def print_stats(always_display=False):
+    global stats_heading_displayed
+    global prev_stat_time
+    if not stats_heading_displayed:
+        print('        time permutations'
+            + '       leaves  leaves_next')
+        stats_heading_displayed = True
+    current_time = time.time()
+    # Display stats if any of the following are true:
+    #   + always_display argument is true
+    #   + Run time less than 10 seconds and its been longer than
+    #     0.1 seconds since stats were previously displayed
+    #   + Run time less than 100 seconds and its been longer than
+    #     1.0 seconds since stats were previously displayed
+    #   + Run time less than 1000 seconds and its been longer than
+    #     10.0 seconds since stats were previously displayed
+    #   + Stats have not been display for >= 1 minute
+    if (always_display
+        or (prev_stat_time == None)
+        or ((current_time - start_time <= 10.0)
+            and (current_time - prev_stat_time >= 0.1))
+        or ((current_time - start_time < 100.0)
+            and (current_time - prev_stat_time >= 1.0))
+        or ((current_time - start_time < 1000.0)
+            and (current_time - prev_stat_time >= 10.0))
+        or (current_time - prev_stat_time >= 60.0) ):
+        print('%12.2f %12d %12d %12d'
+            % (current_time - start_time, len(permutations), len(leaves),
+            len(leaves_next)))
+        prev_stat_time = current_time
+    sys.stdout.flush()
+
+for depth in itertools.count(1):
+    if (args.max_depth != None) and (depth > int(args.max_depth)):
+        break
+    if not leaves_next:
+        break
+    print('depth: ', depth)
+    leaves = leaves_next
+    leaves_next = []
+    print_stats(True)
+
+    while leaves:
+        leaf = leaves.pop()
+        for face in magic_cube2x2.faces:
+            child = magic_cube2x2.MagicCube2x2(leaf.permutation)
+
+            for direction in ["", "2", "\'"]:
+                child.rotate(face)
+                if child.__str__() not in permutations:
+                    sequence = leaf.sequence + face + direction
+                    permutations[child.__str__()] = sequence
+                    leaves_next.append(Node(child.__str__(),
+                        sequence))
+            print_stats()
+
+print_stats(True)
+print('---- Permutations:')
+print('num_permutations:', len(permutations))
+for entry in permutations:
+    print(entry, permutations[entry])
