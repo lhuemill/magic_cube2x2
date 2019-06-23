@@ -91,3 +91,7 @@ print('---- Permutations:')
 print('num_permutations:', len(permutations))
 for entry in permutations:
     print(entry, permutations[entry])
+
+current_time = time.time()
+print('# Total_Time: %.2f' % (current_time - start_time))
+
