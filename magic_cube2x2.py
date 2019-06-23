@@ -49,7 +49,15 @@ class PosStrOffset:
     BDL = 27
     BDR = 28
 
-solved = 'GGGG-BBBB-YYYY-WWWW-OOOO-RRRR'
+# Solved condition of cube using standard coloring,
+# with colors of faces as follows:
+#   Left:  Blue
+#   Right: Green
+#   Up:    Yellow
+#   Down:  White
+#   Front: Red
+#   Back:  Orange
+solved = 'BBBB-GGGG-YYYY-WWWW-RRRR-OOOO'
 
 class MagicCube2x2:
     def __init__(self, pos = solved):
