@@ -11,6 +11,8 @@ import sys
 
 import magic_cube2x2
 
+print('# Python Version:\n#  ', sys.version.replace('\n', '\n#   '))
+
 Node = collections.namedtuple('Node', 'permutation, sequence')
 
 parser = argparse.ArgumentParser(description='Magic Cube 2x2 Permutations')
