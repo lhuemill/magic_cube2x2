@@ -89,8 +89,8 @@ for depth in itertools.count(1):
 print_stats(True)
 print('---- Permutations:')
 print('num_permutations:', len(permutations))
-for entry in permutations:
-    print(entry, permutations[entry])
+for key, value in permutations.items():
+    print(key, value)
 
 current_time = time.time()
 print('# Total_Time: %.2f' % (current_time - start_time))
