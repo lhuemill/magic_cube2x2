@@ -36,7 +36,7 @@ parser = argparse.ArgumentParser(description='Magic Cube 2x2 Permutations')
 parser.add_argument('--max_depth', default=None)
 args = parser.parse_args()
 
-print('max_depth:', args.max_depth)
+print('# max_depth:', args.max_depth)
 
 root = Node(magic_cube2x2.solved, '')
 permutations = {root.permutation: root.sequence}
@@ -45,13 +45,12 @@ leaves_next = [root]
 
 stats_heading_displayed = False
 start_time = prev_stat_time = time.time()
-print('start_time:', start_time)
-print('prev_stat_time:', prev_stat_time)
+print('# start_time:', start_time)
 def print_stats(always_display=False):
     global stats_heading_displayed
     global prev_stat_time
     if not stats_heading_displayed:
-        print('        time permutations'
+        print('#         time permutations'
             + '       leaves  leaves_next')
         stats_heading_displayed = True
     current_time = time.time()
@@ -73,7 +72,7 @@ def print_stats(always_display=False):
         or ((current_time - start_time < 1000.0)
             and (current_time - prev_stat_time >= 10.0))
         or (current_time - prev_stat_time >= 60.0) ):
-        print('%12.2f %12d %12d %12d'
+        print('# %12.2f %12d %12d %12d'
             % (current_time - start_time, len(permutations), len(leaves),
             len(leaves_next)))
         prev_stat_time = current_time
@@ -84,7 +83,7 @@ for depth in itertools.count(1):
         break
     if not leaves_next:
         break
-    print('depth: ', depth)
+    print('# depth: ', depth)
     leaves = leaves_next
     leaves_next = []
     print_stats(True)
@@ -104,8 +103,7 @@ for depth in itertools.count(1):
             print_stats()
 
 print_stats(True)
-print('---- Permutations:')
-print('num_permutations:', len(permutations))
+print('# num_permutations:', len(permutations))
 for key, value in permutations.items():
     print(key, value)
 
