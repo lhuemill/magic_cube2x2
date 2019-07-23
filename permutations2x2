@@ -22,11 +22,36 @@ from __future__ import print_function
 import argparse
 import copy
 import collections
+import enum
 import time
 import itertools
 import sys
 
 import magic_cube2x2
+
+# class State(enum.Enum):
+class State():
+    __states = {
+        'INIT': 'INIT',     # Program Initialization
+        'GENERATE': 'GEN ', # Generate Permutations
+        'REPORT': 'REPT',   # Report Generated Permutations
+    }
+
+    def __init__(self):
+        self.state = 'INIT'
+        print(self.state)
+
+    def set(self, state):
+        # Validate valid state, by looking up its nemonic
+        nemonic = State.__states[state]
+
+        # Set the specific state
+        self.state = state
+
+    def nemonic(self):
+        return State.__states[self.state]
+
+state = State()
 
 print('# Python Version:\n#  ', sys.version.replace('\n', '\n#   '))
 
@@ -50,7 +75,7 @@ def print_stats(always_display=False):
     global stats_heading_displayed
     global prev_stat_time
     if not stats_heading_displayed:
-        print('#         time permutations'
+        print('#         time state permutations'
             + '       leaves  leaves_next')
         stats_heading_displayed = True
     current_time = time.time()
@@ -72,12 +97,16 @@ def print_stats(always_display=False):
         or ((current_time - start_time < 1000.0)
             and (current_time - prev_stat_time >= 10.0))
         or (current_time - prev_stat_time >= 60.0) ):
-        print('# %12.2f %12d %12d %12d'
-            % (current_time - start_time, len(permutations), len(leaves),
+        print('# %12.2f %-5s %12d %12d %12d'
+            % (current_time - start_time,
+            state.nemonic(),
+            len(permutations),
+            len(leaves),
             len(leaves_next)))
         prev_stat_time = current_time
     sys.stdout.flush()
 
+state.set('GENERATE')
 for depth in itertools.count(1):
     if (args.max_depth != None) and (depth > int(args.max_depth)):
         break
@@ -101,12 +130,14 @@ for depth in itertools.count(1):
                     leaves_next.append(Node(child.__str__(),
                         sequence))
             print_stats()
+print_stats(True)
 
+state.set('REPORT')
 print_stats(True)
 print('# num_permutations:', len(permutations))
 for key, value in permutations.items():
     print(key, value)
+print_stats(True)
 
 current_time = time.time()
 print('# Total_Time: %.2f' % (current_time - start_time))
-
