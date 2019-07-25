@@ -65,6 +65,7 @@ print('# max_depth:', args.max_depth)
 
 root = Node(magic_cube2x2.solved, '')
 permutations = {root.permutation: root.sequence}
+depth = None
 leaves = []
 leaves_next = [root]
 
@@ -75,8 +76,8 @@ def print_stats(always_display=False):
     global stats_heading_displayed
     global prev_stat_time
     if not stats_heading_displayed:
-        print('#         time state permutations'
-            + '       leaves  leaves_next')
+        print('#         Time State Permutations Depth'
+            + '       Leaves  Leaves_next')
         stats_heading_displayed = True
     current_time = time.time()
     # Display stats if any of the following are true:
@@ -97,10 +98,11 @@ def print_stats(always_display=False):
         or ((current_time - start_time < 1000.0)
             and (current_time - prev_stat_time >= 10.0))
         or (current_time - prev_stat_time >= 60.0) ):
-        print('# %12.2f %-5s %12d %12d %12d'
+        print('# %12.2f %-5s %12d %5d %12d %12d'
             % (current_time - start_time,
             state.nemonic(),
             len(permutations),
+            depth,
             len(leaves),
             len(leaves_next)))
         prev_stat_time = current_time
@@ -112,7 +114,6 @@ for depth in itertools.count(1):
         break
     if not leaves_next:
         break
-    print('# depth: ', depth)
     leaves = leaves_next
     leaves_next = []
     print_stats(True)
