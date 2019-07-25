@@ -42,14 +42,21 @@ class State():
     }
 
     def __init__(self):
-        self.state = list(State.States)[0]
+        self.set_state(list(State.States)[0])
+
+    def state(self):
+        return self.__state
 
     def set_state(self, state):
         assert isinstance(state, State.States)
-        self.state = state
+        self.__state = state
+        self.__state_start_time = time.time()
 
     def nemonic(self):
-        return self.__nemonics[self.state.name]
+        return self.__nemonics[self.__state.name]
+
+    def state_start_time(self):
+        return self.__state_start_time
 
 state = State()
 
@@ -68,43 +75,57 @@ permutations = {root.permutation: root.sequence}
 depth = None
 leaves = []
 leaves_next = [root]
+permutations_reported = 0
 
-stats_heading_displayed = False
+gen_stats_heading_displayed = False
+rept_stats_heading_displayed = False
 start_time = prev_stat_time = time.time()
 print('# start_time:', start_time)
 def print_stats(always_display=False):
-    global stats_heading_displayed
+    global gen_stats_heading_displayed
+    global rept_stats_heading_displayed
     global prev_stat_time
-    if not stats_heading_displayed:
-        print('#         Time State Permutations Depth'
-            + '       Leaves  Leaves_next')
-        stats_heading_displayed = True
     current_time = time.time()
     # Display stats if any of the following are true:
     #   + always_display argument is true
-    #   + Run time less than 10 seconds and its been longer than
-    #     0.1 seconds since stats were previously displayed
-    #   + Run time less than 100 seconds and its been longer than
-    #     1.0 seconds since stats were previously displayed
-    #   + Run time less than 1000 seconds and its been longer than
-    #     10.0 seconds since stats were previously displayed
+    #   + In current state less then 10 seconds and its been longer
+    #     then 0.1 seconds since stats were previously displayed
+    #   + In current state less then 100 seconds and its been longer
+    #     then 1.0 seconds since stats were previously displayed
+    #   + In current state less then 1000 seconds and its been longer
+    #     then 10.0 seconds since stats were previously displayed
     #   + Stats have not been display for >= 1 minute
     if (always_display
         or (prev_stat_time == None)
-        or ((current_time - start_time <= 10.0)
+        or ((current_time - state.state_start_time() <= 10.0)
             and (current_time - prev_stat_time >= 0.1))
-        or ((current_time - start_time < 100.0)
+        or ((current_time - state.state_start_time() < 100.0)
             and (current_time - prev_stat_time >= 1.0))
-        or ((current_time - start_time < 1000.0)
+        or ((current_time - state.state_start_time() < 1000.0)
             and (current_time - prev_stat_time >= 10.0))
         or (current_time - prev_stat_time >= 60.0) ):
-        print('# %12.2f %-5s %12d %5d %12d %12d'
-            % (current_time - start_time,
-            state.nemonic(),
-            len(permutations),
-            depth,
-            len(leaves),
-            len(leaves_next)))
+        if state.state() == State.States.GENERATE:
+            if not gen_stats_heading_displayed:
+                print('#         Time State Permutations Depth'
+                    + '       Leaves  Leaves_next')
+                gen_stats_heading_displayed = True
+            print('# %12.2f %-5s %12d %5d %12d %12d'
+                % (current_time - start_time,
+                state.nemonic(),
+                len(permutations),
+                depth,
+                len(leaves),
+                len(leaves_next)))
+
+        elif state.state() == State.States.REPORT:
+            if not rept_stats_heading_displayed:
+                print('#         Time State    Remaining')
+                rept_stats_heading_displayed = True
+            print('# %12.2f %-5s %12d'
+                % (current_time - start_time,
+                state.nemonic(),
+                len(permutations) - permutations_reported))
+
         prev_stat_time = current_time
     sys.stdout.flush()
 
@@ -138,6 +159,8 @@ print_stats(True)
 print('# num_permutations:', len(permutations))
 for key, value in permutations.items():
     print(key, value)
+    permutations_reported += 1
+    print_stats()
 print_stats(True)
 
 current_time = time.time()
