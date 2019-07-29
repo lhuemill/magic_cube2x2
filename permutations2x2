@@ -25,6 +25,8 @@ import collections
 import enum
 import time
 import itertools
+import pkgutil
+import subprocess
 import sys
 
 import magic_cube2x2
@@ -59,6 +61,59 @@ class State():
         return self.__state_start_time
 
 state = State()
+
+class MemStats():
+    def __init__(self):
+        # Attempt to obtain page size, through the use of getconf(1).
+        try:
+            self.__page_size = int(subprocess.check_output("getconf PAGESIZE",
+                shell=True))
+            print('# Page_size:', self.__page_size)
+        except (ValueError, subprocess.CalledProcessError, OSError):
+            self.__page_size = None  # PageSize Unknown
+            print('# Page_size:', 'Unknown')
+
+        # When PageSize is known, attempt to open /proc/self/statm.
+        self.__f_statm = None
+        if self.__page_size:
+            print('PageSize Known')
+            try:
+                self.__f_statm = open('/proc/self/statm', 'r')
+            except:
+                self.__f_statm = None
+                print('# Failed to open /proc/self/statm')
+
+    def stats(self):
+        '''
+        Returns dictionary with current memory stats. Dictionary
+        contains the following keys:
+
+            VmSize         - Virtual Memory
+            Resident       - Resident Set Size
+            ResidentShared - Resident Shared
+            Text           - Text (code)
+            DataStack      - Data plus Stack
+
+        Corresponding value of each key is decimal number of bytes or
+        str('-'), if value could not be determined. Note: On success,
+        all values are converted as needed to bytes.
+        '''
+        if self.__f_statm:
+            # TODO: Why does statm file have to be re-opened, instead of
+            #       just seeking to the beginning of the file?
+            #       self.__f_statm.seek(0, 0)
+            self.__f_statm = open('/proc/self/statm', 'r')
+            vals = self.__f_statm.readline().split(' ')
+            return {'VmSize':(int(vals[0]) * self.__page_size),
+                'Resident':(int(vals[1]) * self.__page_size),
+                'ResidentShared':(int(vals[2]) * self.__page_size),
+                'Text':(int(vals[3]) * self.__page_size),
+                'DataStack':(int(vals[4]) * self.__page_size)}
+        else:
+            return {'VmSize':'-', 'Resident':'-', 'ResidentShared':'-',
+                'Text':'-', 'DataStack':'-'}
+
+mem_stats = MemStats()
 
 print('# Python Version:\n#  ', sys.version.replace('\n', '\n#   '))
 
@@ -107,15 +162,17 @@ def print_stats(always_display=False):
         if state.state() == State.States.GENERATE:
             if not gen_stats_heading_displayed:
                 print('#         Time State Permutations Depth'
-                    + '       Leaves  Leaves_next')
+                    + '       Leaves  Leaves_next       VmSize     Resident')
                 gen_stats_heading_displayed = True
-            print('# %12.2f %-5s %12d %5d %12d %12d'
+            stats = mem_stats.stats()
+            print('# %12.2f %-5s %12d %5d %12d %12d %12s %12s'
                 % (current_time - start_time,
                 state.nemonic(),
                 len(permutations),
                 depth,
                 len(leaves),
-                len(leaves_next)))
+                len(leaves_next),
+                stats['VmSize'], stats['Resident']))
 
         elif state.state() == State.States.REPORT:
             if not rept_stats_heading_displayed:
