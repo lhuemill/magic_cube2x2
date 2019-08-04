@@ -39,7 +39,7 @@ class State():
 
     __nemonics = {
         'INIT': 'INIT',
-        'GENERATE': 'GEN ',
+        'GENERATE': 'GEN',
         'REPORT': 'REPT',
     }
 
@@ -161,11 +161,12 @@ def print_stats(always_display=False):
         or (current_time - prev_stat_time >= 60.0) ):
         if state.state() == State.States.GENERATE:
             if not gen_stats_heading_displayed:
-                print('#         Time State Permutations Depth'
-                    + '       Leaves  Leaves_next       VmSize     Resident')
+                print('#         Time, State, Permutations, Depth,'
+                    + '       Leaves,  Leaves_next,       VmSize,'
+                    + '     Resident')
                 gen_stats_heading_displayed = True
             stats = mem_stats.stats()
-            print('# %12.2f %-5s %12d %5d %12d %12d %12s %12s'
+            print('# %12.2f, %5s, %12d, %5d, %12d, %12d, %12s, %12s'
                 % (current_time - start_time,
                 state.nemonic(),
                 len(permutations),
@@ -176,9 +177,9 @@ def print_stats(always_display=False):
 
         elif state.state() == State.States.REPORT:
             if not rept_stats_heading_displayed:
-                print('#         Time State    Remaining')
+                print('#         Time, State,    Remaining')
                 rept_stats_heading_displayed = True
-            print('# %12.2f %-5s %12d'
+            print('# %12.2f, %5s, %12d'
                 % (current_time - start_time,
                 state.nemonic(),
                 len(permutations) - permutations_reported))
