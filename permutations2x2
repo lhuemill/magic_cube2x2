@@ -31,6 +31,11 @@ import sys
 
 import magic_cube2x2
 
+def FloatOrDash(val):
+    if type(val) == float:
+        return '%5.2g' % val
+    return '-'
+
 class State():
     class States(enum.IntEnum):
         INIT = 1
@@ -59,8 +64,6 @@ class State():
 
     def state_start_time(self):
         return self.__state_start_time
-
-state = State()
 
 class MemStats():
     def __init__(self):
@@ -113,6 +116,127 @@ class MemStats():
             return {'VmSize':'-', 'Resident':'-', 'ResidentShared':'-',
                 'Text':'-', 'DataStack':'-'}
 
+class DictStat(dict):
+    def __reset_per_interval_stats(self):
+        self.__contains_num = 0
+        self.__contains_total_time = 0.0
+        self.__contains_max_time = None
+        self.__get_num = 0
+        self.__get_total_time = 0.0
+        self.__get_max_time = None
+        self.__set_num = 0
+        self.__set_total_time = 0.0
+        self.__set_max_time = None
+
+    def __init__(self, val):
+        # Initialize overall stats. These stats
+        # represent operations from time immermorial.
+        self.__overall_contains_num = 0
+        self.__overall_contains_total_time = 0.0
+        self.__overall_contains_max_time = None
+        self.__overall_get_num = 0
+        self.__overall_get_total_time = 0.0
+        self.__overall_get_max_time = None
+        self.__overall_set_num = 0
+        self.__overall_set_total_time = 0.0
+        self.__overall_set_max_time = None
+
+        # Initialize per-interval stats. These stats
+        # represent operations since stats were previously
+        # obtained.
+        self.__reset_per_interval_stats()
+
+        dict.__init__(self)
+        for key, val in val.items():
+            self[key] = val
+        return None
+
+    def __contains__(self, key):
+        t1 = time.time()
+        rv = dict.__contains__(self, key)
+        t2 = time.time()
+        td = t2 - t1
+        # self.__contains_num = self.__contains_num + 1
+        self.__contains_num += 1
+        self.__contains_total_time += td
+        self.__contains_max_time = max(self.__contains_max_time, td)
+        self.__overall_contains_num += 1
+        self.__overall_contains_total_time += td
+        self.__overall_contains_max_time = max(
+            self.__overall_contains_max_time, td)
+        return rv
+
+    def __getitem__(self, key):
+        t1 = time.time()
+        rv = dict.__getitem__(self, key)
+        t2 = time.time()
+        td = t2 - t1
+        self.__get_num += 1
+        self.__get_total_time += td
+        self.__get_max_time = max(self.__get_max_time, td)
+        self.__overall_get_num += 1
+        self.__overall_get_total_time += td
+        self.__overall_get_max_time = max(self.__overall_get_max_time, td)
+        return rv
+
+    def __setitem__(self, key, val):
+        t1 = time.time()
+        rv = dict.__setitem__(self,key, val)
+        t2 = time.time()
+        td = t2 - t1
+        self.__set_num += 1
+        self.__set_total_time += td
+        self.__set_max_time = max(self.__set_max_time, td)
+        self.__overall_set_num += 1
+        self.__overall_set_total_time += td
+        self.__overall_set_max_time = max(self.__overall_set_max_time, td)
+        return rv
+
+    def stats(self):
+        rv = {}
+        rv['contains_num'] = self.__contains_num
+        rv['contains_avg_time'] = ((self.__contains_total_time
+            / self.__contains_num)
+            if self.__contains_num != 0 else None)
+        rv['contains_max_time'] = self.__contains_max_time
+        rv['get_num'] = self.__get_num
+        rv['get_avg_time'] = ((self.__get_total_time
+            / self.__get_num)
+            if self.__get_num != 0 else None)
+        rv['get_max_time'] = self.__get_max_time
+        rv['set_num'] = self.__set_num
+        rv['set_avg_time'] = ((self.__set_total_time
+            / self.__set_num)
+            if self.__set_num != 0 else None)
+        rv['set_max_time'] = self.__set_max_time
+
+        # Reset per-interval stats.
+        self.__reset_per_interval_stats()
+
+        return rv
+
+    def stats_overall(self):
+        rv = {}
+        rv['contains_num'] = self.__overall_contains_num
+        rv['contains_avg_time'] = ((self.__overall_contains_total_time
+            / self.__overall_contains_num)
+            if self.__overall_contains_num != 0 else None)
+        rv['contains_max_time'] = self.__overall_contains_max_time
+        rv['get_num'] = self.__overall_get_num
+        rv['get_avg_time'] = ((self.__overall_get_total_time
+            / self.__overall_get_num)
+            if self.__overall_get_num != 0 else None)
+        rv['get_max_time'] = self.__overall_get_max_time
+        rv['set_num'] = self.__overall_set_num
+        rv['set_avg_time'] = ((self.__overall_set_total_time
+            / self.__overall_set_num)
+            if self.__overall_set_num != 0 else None)
+        rv['set_max_time'] = self.__overall_set_max_time
+
+        return rv
+
+state = State()
+
 mem_stats = MemStats()
 
 print('# Python Version:\n#  ', sys.version.replace('\n', '\n#   '))
@@ -126,7 +250,7 @@ args = parser.parse_args()
 print('# max_depth:', args.max_depth)
 
 root = Node(magic_cube2x2.solved, '')
-permutations = {root.permutation: root.sequence}
+permutations = DictStat({root.permutation: root.sequence})
 depth = None
 leaves = []
 leaves_next = [root]
@@ -136,6 +260,7 @@ gen_stats_heading_displayed = False
 rept_stats_heading_displayed = False
 start_time = prev_stat_time = time.time()
 print('# start_time:', start_time)
+
 def print_stats(always_display=False):
     global gen_stats_heading_displayed
     global rept_stats_heading_displayed
@@ -161,9 +286,13 @@ def print_stats(always_display=False):
         or (current_time - prev_stat_time >= 60.0) ):
         if state.state() == State.States.GENERATE:
             if not gen_stats_heading_displayed:
+                print('# ', ' ' * 94, ' |          contains          ',
+                    ' |            set')
                 print('#         Time, State, Permutations, Depth,'
                     + '       Leaves,  Leaves_next,       VmSize,'
-                    + '     Resident')
+                    + '     Resident'
+                    + ' |      num,      avg,      max'
+                    + ' |      num,      avg,      max')
                 gen_stats_heading_displayed = True
             stats = mem_stats.stats()
             print('# %12.2f, %5s, %12d, %5d, %12d, %12d, %12s, %12s'
@@ -173,7 +302,14 @@ def print_stats(always_display=False):
                 depth,
                 len(leaves),
                 len(leaves_next),
-                stats['VmSize'], stats['Resident']))
+                stats['VmSize'], stats['Resident']), end='')
+            stats = permutations.stats()
+            print(' | %8u, %8s, %8s' % (stats['contains_num'],
+                FloatOrDash(stats['contains_avg_time']),
+                FloatOrDash(stats['contains_max_time'])), end='')
+            print(' | %8u, %8s, %8s' % (stats['set_num'],
+                FloatOrDash(stats['set_avg_time']),
+                FloatOrDash(stats['set_max_time'])))
 
         elif state.state() == State.States.REPORT:
             if not rept_stats_heading_displayed:
@@ -223,3 +359,7 @@ print_stats(True)
 
 current_time = time.time()
 print('# Total_Time: %.2f' % (current_time - start_time))
+stats = permutations.stats_overall()
+print('# Stats:')
+for key in sorted (stats):
+    print('#   %s: %s' % (key, stats[key]))
