@@ -120,26 +120,26 @@ class DictStat(dict):
     def __reset_per_interval_stats(self):
         self.__contains_num = 0
         self.__contains_total_time = 0.0
-        self.__contains_max_time = None
+        self.__contains_max_time = 0.0
         self.__get_num = 0
         self.__get_total_time = 0.0
-        self.__get_max_time = None
+        self.__get_max_time = 0.0
         self.__set_num = 0
         self.__set_total_time = 0.0
-        self.__set_max_time = None
+        self.__set_max_time = 0.0
 
     def __init__(self, val):
         # Initialize overall stats. These stats
         # represent operations from time immermorial.
         self.__overall_contains_num = 0
         self.__overall_contains_total_time = 0.0
-        self.__overall_contains_max_time = None
+        self.__overall_contains_max_time = 0.0
         self.__overall_get_num = 0
         self.__overall_get_total_time = 0.0
-        self.__overall_get_max_time = None
+        self.__overall_get_max_time = 0.0
         self.__overall_set_num = 0
         self.__overall_set_total_time = 0.0
-        self.__overall_set_max_time = None
+        self.__overall_set_max_time = 0.0
 
         # Initialize per-interval stats. These stats
         # represent operations since stats were previously
