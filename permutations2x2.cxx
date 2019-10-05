@@ -181,6 +181,7 @@ class DictStat {
 			td = TS_DIFF2DOUBLE(&start_time, &end_time);
 			set_total_time += td;
 			overall_set_total_time += td;
+			if (td > set_max_time) { set_max_time = td; }
 			if (td > overall_set_max_time) { overall_set_max_time = td; }
 
 			return rv;
