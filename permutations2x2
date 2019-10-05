@@ -79,7 +79,7 @@ class MemStats():
         # When PageSize is known, attempt to open /proc/self/statm.
         self.__f_statm = None
         if self.__page_size:
-            print('PageSize Known')
+            print('# PageSize Known')
             try:
                 self.__f_statm = open('/proc/self/statm', 'r')
             except:
