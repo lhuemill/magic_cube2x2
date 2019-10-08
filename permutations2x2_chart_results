@@ -1,0 +1,76 @@
+#! /usr/bin/env python
+
+"""Produce chart of specified permutations2x2 results
+
+Copyright 2019 Louis Huemiller
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.
+"""
+
+from __future__ import print_function
+from __future__ import division
+
+import argparse
+import leather
+import sys
+
+parser = argparse.ArgumentParser(prog='permutations2x2_chart_results',
+    description='Permutations2x2 Chart Results')
+parser.add_argument('-f', '--file', type=argparse.FileType('w'),
+    dest='file_out', default=sys.stdout,
+    help='Output filename (default:stdout)')
+parser.add_argument('results', metavar='result', nargs='+',
+    help='[label:]results_filename')
+args = parser.parse_args()
+
+chart = leather.Chart()
+
+for result in args.results:
+    parts = result.split(':')
+    assert(len(parts) >= 1)
+    assert(len(parts) <= 2)
+    if (len(parts) == 2):
+        label = parts.pop(0)
+    else:
+        label = None
+    filepath = parts[0]
+
+    f = open(filepath, 'r')
+    data = []
+    for line in f:
+        # Skip non-comment lines. Stats to be charted are only
+        # provided by comment lines, lines that start with '# '.
+        if not line.startswith('# '):
+            continue
+
+        # Only process stat lines for the Generation and Reporting states.
+        if not (('GEN,' in line) or ('REPT,' in line)):
+            continue
+
+        parts = line[2:].split(',')
+        if len(parts) < 3:
+            print('Line contains insufficient number of values.',
+                file=sys.stderr)
+            print('Expected at least Time, State, and Num_Permutations',
+                file=sys.stderr)
+            print('line:', line)
+            assert(0)
+
+        time = parts[0]
+        num_permutations = parts[2]
+
+        data.append((float(time), int(num_permutations)))
+
+    chart.add_line(data, name=label)
+
+chart.to_svg(path=args.file_out)
