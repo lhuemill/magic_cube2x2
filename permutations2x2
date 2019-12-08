@@ -345,7 +345,9 @@ for depth in itertools.count(1):
                     permutations[child.__str__()] = sequence
                     leaves_next.append(Node(child.__str__(),
                         sequence))
+                print_stats()
             print_stats()
+        print_stats()
 print_stats(True)
 
 state.set_state(State.States.REPORT)

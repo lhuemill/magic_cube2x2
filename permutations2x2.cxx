@@ -427,9 +427,11 @@ int main(int argc, char *argv[])
     					state.leaves_next.push_back(pair<string, string>(child.str(),
 								sequence));
 						}
+						print_stats();
 					}
     			print_stats();
 				}
+				print_stats();
     	}
 
 			if ((state.leaves.size() % 1000) == 0) {
