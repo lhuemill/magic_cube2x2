@@ -23,11 +23,12 @@ import argparse
 import copy
 import collections
 import enum
-import time
 import itertools
+import os
 import pkgutil
 import subprocess
 import sys
+import time
 
 import magic_cube2x2
 
@@ -286,18 +287,24 @@ def print_stats(always_display=False):
         or (current_time - prev_stat_time >= 60.0) ):
         if state.state() == State.States.GENERATE:
             if not gen_stats_heading_displayed:
-                print('# ', ' ' * 94, ' |          contains          ',
-                    ' |            set')
-                print('#         Time, State, Permutations, Depth,'
+                print('# ', ' ' * 14, 'Time', ' ' * 12,
+                    ' |', ' ' * 81,
+                    ' |          Contains          ',
+                    ' |            Set')
+                print('#         Wall,       Usr,       Sys'
+                    + ' | State, Permutations, Depth,'
                     + '       Leaves,  Leaves_next,       VmSize,'
                     + '     Resident'
                     + ' |      num,      avg,      max'
                     + ' |      num,      avg,      max')
+
                 gen_stats_heading_displayed = True
             stats = mem_stats.stats()
-            print('# %12.2f, %5s, %12d, %5d, %12d, %12d, %12s, %12s'
-                % (current_time - start_time,
-                state.nemonic(),
+            (utime, stime) = os.times()[0:2]
+            print('# %12.2f, %9.2f, %9.2f'
+                % (current_time - start_time, utime, stime), end='')
+            print(' | %5s, %12d, %5d, %12d, %12d, %12s, %12s'
+                % (state.nemonic(),
                 len(permutations),
                 depth,
                 len(leaves),
@@ -313,10 +320,13 @@ def print_stats(always_display=False):
 
         elif state.state() == State.States.REPORT:
             if not rept_stats_heading_displayed:
-                print('#         Time, State,    Remaining')
+                print('# ', ' ' * 14, 'Time', ' ' * 12, ' |')
+                print('#         Wall,       Usr,       Sys'
+                    + ' | State,    Remaining')
                 rept_stats_heading_displayed = True
-            print('# %12.2f, %5s, %12d'
-                % (current_time - start_time,
+            (utime, stime) = os.times()[0:2]
+            print('# %12.2f, %9.2f, %9.2f | %5s, %12d'
+                % (current_time - start_time, utime, stime,
                 state.nemonic(),
                 len(permutations) - permutations_reported))
 
@@ -349,10 +359,10 @@ for depth in itertools.count(1):
             print_stats()
         print_stats()
 print_stats(True)
+print('# num_permutations:', len(permutations))
 
 state.set_state(State.States.REPORT)
 print_stats(True)
-print('# num_permutations:', len(permutations))
 for key, value in permutations.items():
     print(key, value)
     permutations_reported += 1
@@ -360,7 +370,12 @@ for key, value in permutations.items():
 print_stats(True)
 
 current_time = time.time()
-print('# Total_Time: %.2f' % (current_time - start_time))
+print('# Wall_Time: %.2f' % (current_time - start_time))
+
+(utime, stime) = os.times()[0:2]
+print('# User_Time: %.2f' % (utime))
+print('# Sys_Time: %.2f' % (stime))
+
 stats = permutations.stats_overall()
 print('# Stats:')
 for key in sorted (stats):

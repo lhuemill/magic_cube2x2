@@ -28,6 +28,7 @@
 #include <unordered_map>
 
 #include <sys/time.h>
+#include <sys/times.h>
 
 #include <getopt.h>
 
@@ -305,7 +306,7 @@ class MemStats {
 };
 
 MemStats mem_stats;
-
+size_t ticks_per_sec;
 
 #ifndef _GNU_SOURCE
 #define _GNU_SOURCE /* for program_invocation_short_name */
@@ -385,6 +386,10 @@ int main(int argc, char *argv[])
 			+ ((double) current_time.tv_nsec / 1.0e9)) << endl;
 
 		cout << "# Page_size: " << mem_stats.pagesize << endl;
+		cout << "# CLOCKS_PER_SEC: " << CLOCKS_PER_SEC << endl;
+		ticks_per_sec = sysconf(_SC_CLK_TCK);
+		assert(ticks_per_sec >= 1);
+		cout << "# ticks_per_sec: " << ticks_per_sec << endl;
 
 		string sequence("");
 		pair<string, string> entry(MagicCube2x2::solved, sequence);
@@ -433,18 +438,13 @@ int main(int argc, char *argv[])
 				}
 				print_stats();
     	}
-
-			if ((state.leaves.size() % 1000) == 0) {
-				print_stats(true);
-			}
     }
 
 		print_stats(true);
+		cout << "# num_permutations: " << state.permutations.size() << endl;
 
 		state.set(State::States::REPORT);
 		print_stats(true);
-
-		cout << "# num_permutations: " << state.permutations.size() << endl;
 
     // for key, value in permutations.items():
 		for (auto entry: state.permutations) {
@@ -456,8 +456,17 @@ int main(int argc, char *argv[])
 
 		rv = clock_gettime(CLOCK_REALTIME, &current_time);
 		assert(rv == 0);
-		cout << "# Total_Time: " << setprecision(2)
+		cout << "# Wall_Time: " << setprecision(2)
 			<< TS_DIFF2DOUBLE(&state.prog_start_time, &current_time) << endl;
+
+		struct tms resource_times;
+		clock_t times_rv;
+		times_rv = times(&resource_times);
+		assert(times_rv != -1);
+		cout << "# User_Time: " << setprecision(2)
+			<< double(resource_times.tms_utime) / ticks_per_sec << endl;
+		cout << "# Sys_Time: " << setprecision(2)
+			<< double(resource_times.tms_stime) / ticks_per_sec << endl;
 
 		map<string, double> stats_dict;
 		stats_dict = state.permutations.stats_overall();
@@ -487,6 +496,8 @@ void print_stats(bool always_display) {
 	int rv;
 	double td_state_start; // Time Difference since start of current state.
 	double td_prev_stat; // Time Difference since previous stat
+	struct tms resource_times;
+	clock_t times_rv;
 
 	static bool gen_stats_heading_displayed = false;
 	static bool rept_stats_heading_displayed = false;
@@ -525,10 +536,17 @@ void print_stats(bool always_display) {
 			
 		switch (state.state) {
 		case State::GENERATE:
+			times_rv = times(&resource_times);
+			assert(times_rv != -1);
+
 			if (!state.gen_stats_heading_displayed) {
-			  cout << "#  " << string(94, ' ') << "  |          contains           "
-					<< " |            set" << endl;
-				cout << "#         Time, State, Permutations, Depth,"
+			  cout << "#  "
+					<< string(15, ' ') << "Time" << string(14, ' ')
+					<< " |" << string(83, ' ')
+					<< " |          Contains           "
+					<< " |            Set" << endl;
+				cout << "#         Wall,       Usr,       Sys"
+					<< " | State, Permutations, Depth,"
         	<< "       Leaves,  Leaves_next,       VmSize,"
         	<< "     Resident"
         	<< " |      num,      avg,      max"
@@ -539,6 +557,12 @@ void print_stats(bool always_display) {
 			stats_mem = mem_stats.stats();
 			cout << fixed
 				<< "# " << setw(12) << setprecision(2) << td_start << ", "
+				<< setw(9) << setprecision(2)
+					<< double(resource_times.tms_utime) / ticks_per_sec << ", "
+				<< setw(9) << setprecision(2)
+					<< double(resource_times.tms_stime) / ticks_per_sec;
+
+			cout << " | "
 				<< setw(5) << state.nemonic(state.state).c_str() << ", "
 				<< setw(12) << state.permutations.size() << ", "
 				<< setw(5) << state.depth << ", "
@@ -567,12 +591,26 @@ void print_stats(bool always_display) {
 
 			break;
 		case State::REPORT:
+			times_rv = times(&resource_times);
+			assert(times_rv != -1);
+
 			if (!state.rept_stats_heading_displayed) {
-				cout << "#         Time, State,    Remaining" << endl;
+			  cout << "#  "
+					<< string(15, ' ') << "Time" << string(14, ' ')
+					<< " |" << endl;
+				cout << "#         Wall,       Usr,       Sys"
+					<< " | State,    Remaining" << endl;
+
 				state.rept_stats_heading_displayed = true;
 			}
 			cout << fixed
 				<< "# " << setw(12) << setprecision(2) << td_start << ", "
+				<< setw(9) << setprecision(2)
+					<< double(resource_times.tms_utime) / ticks_per_sec << ", "
+				<< setw(9) << setprecision(2)
+					<< double(resource_times.tms_stime) / ticks_per_sec;
+
+			cout << " | "
 				<< setw(5) << state.nemonic(state.state).c_str() << ", "
 				<< setw(12) << (state.permutations.size() - state.permutations_reported)
 				<< endl;
