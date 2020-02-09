@@ -246,9 +246,11 @@ Node = collections.namedtuple('Node', 'permutation, sequence')
 
 parser = argparse.ArgumentParser(description='Magic Cube 2x2 Permutations')
 parser.add_argument('--max_depth', default=None)
+parser.add_argument('--results_suppress', action='store_true', default=False)
 args = parser.parse_args()
 
 print('# max_depth:', args.max_depth)
+print('# results_suppress:', args.results_suppress)
 
 root = Node(magic_cube2x2.solved, '')
 permutations = DictStat({root.permutation: root.sequence})
@@ -364,7 +366,8 @@ print('# num_permutations:', len(permutations))
 state.set_state(State.States.REPORT)
 print_stats(True)
 for key, value in permutations.items():
-    print(key, value)
+    if not args.results_suppress:
+        print(key, value)
     permutations_reported += 1
     print_stats()
 print_stats(True)

@@ -318,7 +318,7 @@ static void help(void);
 static void usage(void)
 {
 	cout << "usage: " << program_invocation_short_name << ' '
-		<< "[-h?] [(-n|--max_depth) max_depth]" << endl;
+		<< "[-h?] [(-n|--max_depth) max_depth] [--results_suppress]" << endl;
 }
 
 static void help(void)
@@ -326,6 +326,7 @@ static void help(void)
 	usage();
 	puts("Magic Cube 2x2 Permutations");
 	puts("  -n,--max_depth Maximum depth");
+	puts("  --results_suppress");
 	puts("  -?h,--help Help");
 }
 
@@ -339,14 +340,28 @@ int main(int argc, char *argv[])
 
     // Command line parsing
     static const struct option options[] = {
-			{"max_depth", required_argument, 0, 'n'},
+			{"max_depth", required_argument, NULL, 'n'},
+			{"results_suppress", no_argument},
 			{} // End-of-Array Marker
 		};
 		char opt;
+		int option_index;
 		bool error;
 		unsigned long arg_max_depth = LONG_MAX;
-		while ((opt = getopt_long(argc, argv, "n:h?", options, NULL)) != EOF) {
+		bool arg_results_suppress = false;
+		while ((opt = getopt_long(argc, argv, "n:h?", options, &option_index))
+			!= EOF) {
+			string option_name = options[option_index].name;
 			switch (opt) {
+			case 0:
+				if (option_name == "results_suppress") {
+					arg_results_suppress = true;
+				} else {
+					cerr << "Unexpected option_name of: " << option_name << endl;
+					exit(23);
+				}
+				break;
+
 			case 'n': {
 				long val;
 				char *endptr;
@@ -380,6 +395,8 @@ int main(int argc, char *argv[])
 		} else {
 			cout << "Unlimited" << endl;
 		}
+		cout << "# results_suppress: "
+			<< ((arg_results_suppress) ? "True" : "False") << endl;
 		rv = clock_gettime(CLOCK_REALTIME, &current_time);
 		assert(rv == 0);
 		cout << "# start_time: " << fixed << ((double) current_time.tv_sec
@@ -448,7 +465,9 @@ int main(int argc, char *argv[])
 
     // for key, value in permutations.items():
 		for (auto entry: state.permutations) {
-			cout << entry.first << " " << entry.second << endl;
+			if (!arg_results_suppress) {
+				cout << entry.first << " " << entry.second << endl;
+			}
 			state.permutations_reported++;
 			print_stats();
 		}
