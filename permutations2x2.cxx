@@ -42,7 +42,8 @@ using namespace std;
 
 void print_stats(bool always_display=false);
 
-class DictStat {
+class DictStat
+{
 	public:
 		void reset_per_interval_stats() {
 			contains_num = 0;
@@ -221,7 +222,8 @@ class DictStat {
 		// map<string, string> data;
 };
 
-class State {
+class State
+{
 	public:
 		enum States { INIT=1, GENERATE=2, REPORT=3 };
 		map<States, string> nemonic_map = {
@@ -273,7 +275,8 @@ class State {
 };
 State state;
 
-class MemStats {
+class MemStats
+{
 	public:
 		MemStats() {
 			pagesize = sysconf(_SC_PAGESIZE);
@@ -511,7 +514,8 @@ int main(int argc, char *argv[])
 	return 0;
 }
 
-void print_stats(bool always_display) {
+void print_stats(bool always_display)
+{
 	int rv;
 	double td_state_start; // Time Difference since start of current state.
 	double td_prev_stat; // Time Difference since previous stat
